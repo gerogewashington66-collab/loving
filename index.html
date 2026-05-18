@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>520 · 永远爱你</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=ZCOOL+QingKe+HuangYou&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      font-family: "ZCOOL QingKe HuangYou", "PingFang SC", "Hiragino Sans GB", "STHeiti", -apple-system, sans-serif;
+    }
+
+    #app {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(165deg, #1a0a2e 0%, #0f1b3d 45%, #0a1628 100%);
+      transition: background 2.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    #app.warm {
+      background: linear-gradient(165deg,
+        #ff9ec8 0%,
+        #ffb3d9 22%,
+        #e8b4f8 50%,
+        #ffc4e0 78%,
+        #ffd6eb 100%);
+    }
+
+    #aurora {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 2.5s ease;
+      background:
+        radial-gradient(ellipse 80% 50% at 20% 80%, rgba(255, 180, 230, 0.35), transparent 60%),
+        radial-gradient(ellipse 70% 45% at 80% 20%, rgba(200, 160, 255, 0.3), transparent 55%),
+        radial-gradient(ellipse 60% 40% at 50% 50%, rgba(255, 220, 240, 0.2), transparent 50%);
+    }
+
+    #app.warm #aurora { opacity: 1; }
+
+    #stars, #canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    #stars {
+      opacity: 1;
+      transition: opacity 2s ease;
+    }
+
+    #app.warm #stars { opacity: 0; }
+
+    /* 第一幕 */
+    #act1 {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      transition: opacity 1.2s ease, visibility 1.2s;
+    }
+
+    #act1.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    #heartbeat-wrap {
+      position: relative;
+      width: 72px;
+      height: 72px;
+      cursor: pointer;
+    }
+
+    #heartbeat-glow {
+      position: absolute;
+      inset: -24px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 120, 180, 0.4) 0%, transparent 70%);
+      animation: glowPulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes glowPulse {
+      0%, 100% { transform: scale(0.85); opacity: 0.45; }
+      50% { transform: scale(1.2); opacity: 1; }
+    }
+
+    #heartbeat-dot {
+      position: absolute;
+      inset: 16px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffb8d9, #ff6eb4 60%, #e84a8a);
+      box-shadow:
+        0 0 24px rgba(255, 110, 180, 0.85),
+        0 0 48px rgba(255, 80, 150, 0.45);
+      animation: heartBeat 1.4s ease-in-out infinite;
+    }
+
+    @keyframes heartBeat {
+      0%, 100% { transform: scale(1); }
+      14% { transform: scale(1.2); }
+      28% { transform: scale(1); }
+      42% { transform: scale(1.14); }
+      56% { transform: scale(1); }
+    }
+
+    #hint {
+      margin-top: 2.4rem;
+      font-family: "ZCOOL KuaiLe", "PingFang SC", -apple-system, sans-serif;
+      font-size: 0.95rem;
+      letter-spacing: 0.12em;
+      color: rgba(255, 210, 235, 0.7);
+      animation: hintFade 2.5s ease-in-out infinite alternate;
+    }
+
+    #hint-music {
+      display: block;
+      margin-top: 0.55rem;
+      font-size: 0.78rem;
+      letter-spacing: 0.06em;
+      color: rgba(255, 180, 220, 0.45);
+    }
+
+    @keyframes hintFade {
+      from { opacity: 0.3; }
+      to { opacity: 0.8; }
+    }
+
+    /* 第三幕 */
+    #vow {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem 1rem;
+      z-index: 20;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 1.2s ease;
+      text-align: center;
+    }
+
+    #vow.visible {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    #main-title {
+      font-family: "ZCOOL QingKe HuangYou", "PingFang SC", "Hiragino Sans GB", -apple-system, sans-serif;
+      font-size: clamp(1.55rem, 6vw, 2.15rem);
+      font-weight: 400;
+      line-height: 1.75;
+      color: #fff5fa;
+      letter-spacing: 0.04em;
+      max-width: 94vw;
+      min-height: 3em;
+      text-shadow:
+        0 2px 16px rgba(255, 140, 200, 0.55),
+        0 0 24px rgba(255, 120, 190, 0.5);
+    }
+
+    #app.warm #main-title {
+      color: #6b2d55;
+      text-shadow:
+        0 2px 14px rgba(255, 170, 215, 0.75),
+        0 0 28px rgba(255, 130, 190, 0.4);
+    }
+
+    #subtitle {
+      margin-top: 1.6rem;
+      font-family: "ZCOOL KuaiLe", "PingFang SC", "Hiragino Sans GB", -apple-system, sans-serif;
+      font-size: clamp(1.2rem, 5vw, 1.65rem);
+      font-weight: 400;
+      color: rgba(255, 248, 252, 0.95);
+      min-height: 1.8em;
+      letter-spacing: 0.06em;
+      text-shadow: 0 2px 12px rgba(255, 130, 190, 0.35);
+    }
+
+    #app.warm #subtitle {
+      color: rgba(100, 45, 80, 0.88);
+      text-shadow: 0 2px 10px rgba(255, 190, 225, 0.45);
+    }
+
+    #music-btn {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      right: max(14px, env(safe-area-inset-right));
+      z-index: 100;
+      width: 40px;
+      height: 40px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 1.05rem;
+      cursor: pointer;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.5s ease, background 0.25s ease, transform 0.2s ease;
+      box-shadow: 0 2px 12px rgba(255, 100, 180, 0.25);
+    }
+
+    #music-btn.show { opacity: 1; visibility: visible; }
+
+    #app.warm #music-btn {
+      background: rgba(255, 255, 255, 0.45);
+      color: #a04578;
+    }
+
+    #music-btn:active { transform: scale(0.92); }
+    #music-btn.muted { opacity: 0.55; }
+
+    .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 0.9em;
+      background: currentColor;
+      margin-left: 3px;
+      vertical-align: baseline;
+      animation: blink 0.65s step-end infinite;
+    }
+
+    @keyframes blink { 50% { opacity: 0; } }
+
+    @supports (padding: max(0px)) {
+      #vow { padding-bottom: max(1.5rem, env(safe-area-inset-bottom)); }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="aurora" aria-hidden="true"></div>
+    <canvas id="stars"></canvas>
+    <canvas id="canvas"></canvas>
+
+    <section id="act1">
+      <div id="heartbeat-wrap" role="button" tabindex="0" aria-label="点亮我们的世界">
+        <div id="heartbeat-glow"></div>
+        <div id="heartbeat-dot"></div>
+      </div>
+      <p id="hint">
+        点击点亮我们的世界
+        <span id="hint-music">♪ 《咱们结婚吧》将为你响起</span>
+      </p>
+    </section>
+
+    <!-- 请将歌曲 mp3 放在同目录，命名为 oh-my-love.mp3 -->
+    <audio id="bgm" loop preload="auto" playsinline webkit-playsinline x5-playsinline>
+      <source src="oh-my-love.mp3" type="audio/mpeg" />
+      <source src="music.mp3" type="audio/mpeg" />
+    </audio>
+    <button type="button" id="music-btn" aria-label="音乐开关" title="音乐">♪</button>
+
+    <section id="vow" aria-live="polite">
+      <h1 id="main-title"><span id="main-text"></span><span class="cursor" id="cursor-main" hidden></span></h1>
+      <p id="subtitle"><span id="sub-text"></span><span class="cursor" id="cursor-sub" hidden></span></p>
+    </section>
+  </div>
+
+  <script>
+(function () {
+  'use strict';
+
+  const MAIN = '布布卓林 永远爱 一二宝嘉婧';
+  const SUB = '从过去，到未来，每一分每一秒。';
+
+  const app = document.getElementById('app');
+  const act1 = document.getElementById('act1');
+  const heartbeatWrap = document.getElementById('heartbeat-wrap');
+  const vow = document.getElementById('vow');
+  const mainText = document.getElementById('main-text');
+  const subText = document.getElementById('sub-text');
+  const cursorMain = document.getElementById('cursor-main');
+  const cursorSub = document.getElementById('cursor-sub');
+  const starsCanvas = document.getElementById('stars');
+  const canvas = document.getElementById('canvas');
+  const starsCtx = starsCanvas.getContext('2d');
+  const ctx = canvas.getContext('2d');
+
+  let W = 0, H = 0, dpr = 1;
+  let phase = 'waiting';
+  let particles = [];
+  let floaters = [];
+  let explodeStart = 0;
+  let vowStarted = false;
+  let ignited = false;
+  let musicOn = true;
+
+  const bgm = document.getElementById('bgm');
+  const musicBtn = document.getElementById('music-btn');
+  const MUSIC_TARGET_VOL = 0.72;
+  let fadeTimer = null;
+
+  function startMusic() {
+    if (!bgm) return;
+    bgm.volume = 0;
+    var playPromise = bgm.play();
+    if (playPromise && playPromise.then) {
+      playPromise.then(fadeInMusic).catch(function () {
+        musicBtn.classList.add('show');
+        musicBtn.textContent = '▶';
+      });
+    }
+  }
+
+  function fadeInMusic() {
+    if (fadeTimer) clearInterval(fadeTimer);
+    var v = bgm.volume;
+    fadeTimer = setInterval(function () {
+      if (!musicOn) { clearInterval(fadeTimer); return; }
+      v += 0.035;
+      if (v >= MUSIC_TARGET_VOL) {
+        bgm.volume = MUSIC_TARGET_VOL;
+        clearInterval(fadeTimer);
+      } else bgm.volume = v;
+    }, 60);
+  }
+
+  function toggleMusic() {
+    if (!bgm) return;
+    if (!bgm.paused) {
+      musicOn = false;
+      if (fadeTimer) clearInterval(fadeTimer);
+      bgm.pause();
+      musicBtn.classList.add('muted');
+      musicBtn.textContent = '▶';
+    } else {
+      musicOn = true;
+      musicBtn.classList.remove('muted');
+      musicBtn.textContent = '♪';
+      startMusic();
+    }
+  }
+
+  musicBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    toggleMusic();
+  });
+
+  const HEART_COLORS = ['#ff6eb4', '#ff9ed0', '#ffb8e0', '#ff4d94', '#ffc0e0', '#fff0f8'];
+  const SPARK_COLORS = ['#ffffff', '#ffe0f5', '#ffd0ec', '#fff8fc', '#ffb3e0'];
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    [starsCanvas, canvas].forEach(function (c) {
+      c.width = W * dpr;
+      c.height = H * dpr;
+      c.style.width = W + 'px';
+      c.style.height = H + 'px';
+    });
+    starsCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    initBgStars();
+  }
+
+  var bgStars = [];
+  function initBgStars() {
+    var n = Math.floor((W * H) / 3000);
+    bgStars = [];
+    for (var i = 0; i < n; i++) {
+      bgStars.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: Math.random() * 1.3 + 0.3,
+        a: Math.random() * 0.45 + 0.2,
+        tw: Math.random() * 6.28,
+        sp: Math.random() * 0.02 + 0.01
+      });
+    }
+  }
+
+  function drawBgStars(t) {
+    if (phase !== 'waiting' && phase !== 'explode') return;
+    starsCtx.clearRect(0, 0, W, H);
+    for (var i = 0; i < bgStars.length; i++) {
+      var s = bgStars[i];
+      var flicker = 0.55 + 0.45 * Math.sin(t * 0.001 * s.sp * 60 + s.tw);
+      starsCtx.beginPath();
+      starsCtx.arc(s.x, s.y, s.r, 0, 6.283);
+      starsCtx.fillStyle = 'rgba(255,230,255,' + (s.a * flicker) + ')';
+      starsCtx.fill();
+    }
+  }
+
+  function drawHeart(c, x, y, size, color, alpha) {
+    c.save();
+    c.globalAlpha = alpha;
+    c.fillStyle = color;
+    c.translate(x, y);
+    c.scale(size / 10, size / 10);
+    c.beginPath();
+    c.moveTo(0, 3);
+    c.bezierCurveTo(0, -2, -5, -5, -5, 0);
+    c.bezierCurveTo(-5, 4, 0, 8, 0, 10);
+    c.bezierCurveTo(0, 8, 5, 4, 5, 0);
+    c.bezierCurveTo(5, -5, 0, -2, 0, 3);
+    c.fill();
+    c.restore();
+  }
+
+  function spawnExplosion(cx, cy, mult) {
+    mult = mult || 1;
+    var mobile = W < 500;
+    var count = Math.floor((mobile ? 480 : 760) * mult);
+    for (var i = 0; i < count; i++) {
+      var angle = Math.random() * 6.283;
+      var speed = Math.random() * 10 + 2.5;
+      var isHeart = Math.random() < 0.4;
+      particles.push({
+        x: cx, y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - Math.random() * 2.5,
+        life: 1,
+        decay: Math.random() * 0.007 + 0.0055,
+        size: isHeart ? Math.random() * 8 + 4 : Math.random() * 3 + 1,
+        isHeart: isHeart,
+        color: isHeart
+          ? HEART_COLORS[(Math.random() * HEART_COLORS.length) | 0]
+          : SPARK_COLORS[(Math.random() * SPARK_COLORS.length) | 0],
+        gravity: 0.035 + Math.random() * 0.03
+      });
+    }
+  }
+
+  function tickExplosion() {
+    var alive = 0;
+    for (var i = 0; i < particles.length; i++) {
+      var p = particles[i];
+      if (p.life <= 0) continue;
+      p.vx *= 0.986;
+      p.vy *= 0.986;
+      p.vy += p.gravity;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.life -= p.decay;
+      if (p.life > 0) alive++;
+    }
+    return alive;
+  }
+
+  function renderExplosion() {
+    for (var i = 0; i < particles.length; i++) {
+      var p = particles[i];
+      if (p.life <= 0) continue;
+      var a = Math.min(1, p.life * 1.15);
+      if (p.isHeart) {
+        drawHeart(ctx, p.x, p.y, p.size * p.life, p.color, a);
+      } else {
+        ctx.globalAlpha = a;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * p.life, 0, 6.283);
+        ctx.fillStyle = p.color;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+
+  function spawnFloater() {
+    var isHeart = Math.random() < 0.4;
+    var size = isHeart ? Math.random() * 12 + 7 : Math.random() * 20 + 8;
+    floaters.push({
+      x: Math.random() * W,
+      y: H + size,
+      vy: -(Math.random() * 0.55 + 0.3),
+      vx: (Math.random() - 0.5) * 0.2,
+      size: size,
+      isHeart: isHeart,
+      alpha: Math.random() * 0.22 + 0.1,
+      wobble: Math.random() * 6.28,
+      wobbleSp: Math.random() * 0.018 + 0.008,
+      color: isHeart
+        ? HEART_COLORS[(Math.random() * HEART_COLORS.length) | 0]
+        : '#fff'
+    });
+  }
+
+  function tickFloaters(t) {
+    var cap = W < 500 ? 32 : 48;
+    if (floaters.length < cap && Math.random() < 0.12) spawnFloater();
+    var next = [];
+    for (var i = 0; i < floaters.length; i++) {
+      var f = floaters[i];
+      f.y += f.vy;
+      f.wobble += f.wobbleSp;
+      f.x += f.vx + Math.sin(f.wobble) * 0.28;
+      if (f.y > -f.size - 30) next.push(f);
+    }
+    floaters = next;
+  }
+
+  function renderFloaters() {
+    for (var i = 0; i < floaters.length; i++) {
+      var f = floaters[i];
+      if (f.isHeart) {
+        drawHeart(ctx, f.x, f.y, f.size, f.color, f.alpha);
+      } else {
+        var g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.size);
+        g.addColorStop(0, 'rgba(255,255,255,' + (f.alpha + 0.12) + ')');
+        g.addColorStop(0.55, 'rgba(255,200,230,' + (f.alpha * 0.45) + ')');
+        g.addColorStop(1, 'rgba(255,180,220,0)');
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.size, 0, 6.283);
+        ctx.fillStyle = g;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,' + (f.alpha * 0.5) + ')';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+      }
+    }
+  }
+
+  function typewriter(el, text, speed, done) {
+    var i = 0;
+    el.textContent = '';
+    (function tick() {
+      if (i < text.length) {
+        el.textContent += text.charAt(i++);
+        setTimeout(tick, speed);
+      } else if (done) done();
+    })();
+  }
+
+  function startVow() {
+    if (vowStarted) return;
+    vowStarted = true;
+    particles = particles.filter(function (p) { return p.life > 0.15; });
+    phase = 'vow';
+    vow.classList.add('visible');
+    cursorMain.hidden = false;
+    typewriter(mainText, MAIN, 88, function () {
+      cursorMain.hidden = true;
+      cursorSub.hidden = false;
+      setTimeout(function () {
+        typewriter(subText, SUB, 68, function () {
+          cursorSub.hidden = true;
+          phase = 'float';
+        });
+      }, 450);
+    });
+  }
+
+  function loop(t) {
+    drawBgStars(t);
+    ctx.clearRect(0, 0, W, H);
+
+    if (phase === 'explode') {
+      var alive = tickExplosion();
+      renderExplosion();
+      if (alive === 0 && t - explodeStart > 900) startVow();
+    } else if (phase === 'vow' || phase === 'float') {
+      if (particles.length) {
+        tickExplosion();
+        renderExplosion();
+      }
+    }
+
+    if (phase === 'float') {
+      tickFloaters(t);
+      renderFloaters();
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  function ignite(e) {
+    if (ignited) return;
+    ignited = true;
+    if (e && e.preventDefault) e.preventDefault();
+
+    phase = 'explode';
+    explodeStart = performance.now();
+    act1.classList.add('hidden');
+    app.classList.add('warm');
+
+    var rect = heartbeatWrap.getBoundingClientRect();
+    var cx = rect.left + rect.width / 2;
+    var cy = rect.top + rect.height / 2;
+    spawnExplosion(cx, cy, 1);
+    setTimeout(function () { spawnExplosion(cx, cy, 0.45); }, 180);
+
+    startMusic();
+    musicBtn.classList.add('show');
+  }
+
+  var touchMoved = false;
+  heartbeatWrap.addEventListener('touchstart', function () { touchMoved = false; }, { passive: true });
+  heartbeatWrap.addEventListener('touchmove', function () { touchMoved = true; }, { passive: true });
+  heartbeatWrap.addEventListener('touchend', function (e) {
+    if (!touchMoved) { e.preventDefault(); ignite(e); }
+  }, { passive: false });
+  heartbeatWrap.addEventListener('click', function (e) {
+    if (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) return;
+    ignite(e);
+  });
+  heartbeatWrap.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ignite(e); }
+  });
+
+  window.addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(loop);
+})();
+  </script>
+</body>
+</html>
