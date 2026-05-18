@@ -133,14 +133,6 @@
       animation: hintFade 2.5s ease-in-out infinite alternate;
     }
 
-    #hint-music {
-      display: block;
-      margin-top: 0.55rem;
-      font-size: 0.78rem;
-      letter-spacing: 0.06em;
-      color: rgba(255, 180, 220, 0.45);
-    }
-
     @keyframes hintFade {
       from { opacity: 0.3; }
       to { opacity: 0.8; }
@@ -264,17 +256,9 @@
         <div id="heartbeat-glow"></div>
         <div id="heartbeat-dot"></div>
       </div>
-      <p id="hint">
-        点击点亮我们的世界
-        <span id="hint-music">♪ 《咱们结婚吧》将为你响起</span>
-      </p>
+      <p id="hint">点击点亮我们的世界</p>
     </section>
 
-    <!-- 请将歌曲 mp3 放在同目录，命名为 oh-my-love.mp3 -->
-    <audio id="bgm" loop preload="auto" playsinline webkit-playsinline x5-playsinline>
-      <source src="oh-my-love.mp3" type="audio/mpeg" />
-      <source src="music.mp3" type="audio/mpeg" />
-    </audio>
     <button type="button" id="music-btn" aria-label="音乐开关" title="音乐">♪</button>
 
     <section id="vow" aria-live="polite">
@@ -312,49 +296,119 @@
   let ignited = false;
   let musicOn = true;
 
-  const bgm = document.getElementById('bgm');
   const musicBtn = document.getElementById('music-btn');
-  const MUSIC_TARGET_VOL = 0.72;
-  let fadeTimer = null;
+  var actx = null;
+  var masterGain = null;
+  var bgmTimer = null;
+  var bgmStep = 0;
 
-  function startMusic() {
-    if (!bgm) return;
-    bgm.volume = 0;
-    var playPromise = bgm.play();
-    if (playPromise && playPromise.then) {
-      playPromise.then(fadeInMusic).catch(function () {
-        musicBtn.classList.add('show');
-        musicBtn.textContent = '▶';
-      });
+  function getAudio() {
+    if (!actx) {
+      actx = new (window.AudioContext || window.webkitAudioContext)();
+      masterGain = actx.createGain();
+      masterGain.gain.value = 0;
+      masterGain.connect(actx.destination);
+    }
+    if (actx.state === 'suspended') actx.resume();
+    return actx;
+  }
+
+  function tone(freq, start, dur, vol, type) {
+    var ctx = getAudio();
+    var osc = ctx.createOscillator();
+    var g = ctx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.value = freq;
+    g.gain.setValueAtTime(0, start);
+    g.gain.linearRampToValueAtTime(vol, start + 0.08);
+    g.gain.exponentialRampToValueAtTime(0.001, start + dur);
+    osc.connect(g);
+    g.connect(masterGain);
+    osc.start(start);
+    osc.stop(start + dur + 0.05);
+  }
+
+  /* 浪漫背景和声：Am → F → C → G 轻柔琶音 */
+  var CHORDS = [
+    [220, 261.63, 329.63],
+    [174.61, 220, 261.63],
+    [261.63, 329.63, 392],
+    [196, 246.94, 293.66]
+  ];
+
+  function playBgmChord() {
+    if (!musicOn || !actx) return;
+    var ctx = actx;
+    var t = ctx.currentTime;
+    var chord = CHORDS[bgmStep % CHORDS.length];
+    bgmStep++;
+    chord.forEach(function (f, i) {
+      tone(f, t + i * 0.07, 2.8, 0.045, 'sine');
+    });
+    var root = chord[0] / 2;
+    tone(root, t, 3.2, 0.03, 'triangle');
+  }
+
+  function startBgm() {
+    if (!musicOn) return;
+    var ctx = getAudio();
+    masterGain.gain.cancelScheduledValues(ctx.currentTime);
+    masterGain.gain.setValueAtTime(0, ctx.currentTime);
+    masterGain.gain.linearRampToValueAtTime(1, ctx.currentTime + 1.2);
+    playBgmChord();
+    clearInterval(bgmTimer);
+    bgmTimer = setInterval(playBgmChord, 3200);
+  }
+
+  function stopBgm() {
+    clearInterval(bgmTimer);
+    bgmTimer = null;
+    if (masterGain && actx) {
+      masterGain.gain.linearRampToValueAtTime(0, actx.currentTime + 0.4);
     }
   }
 
-  function fadeInMusic() {
-    if (fadeTimer) clearInterval(fadeTimer);
-    var v = bgm.volume;
-    fadeTimer = setInterval(function () {
-      if (!musicOn) { clearInterval(fadeTimer); return; }
-      v += 0.035;
-      if (v >= MUSIC_TARGET_VOL) {
-        bgm.volume = MUSIC_TARGET_VOL;
-        clearInterval(fadeTimer);
-      } else bgm.volume = v;
-    }, 60);
+  /* 点击爆发：闪亮 + 温柔上扬 */
+  function sfxBurst() {
+    var ctx = getAudio();
+    var t = ctx.currentTime;
+    var noise = ctx.createBufferSource();
+    var buf = ctx.createBuffer(1, ctx.sampleRate * 0.35, ctx.sampleRate);
+    var data = buf.getChannelData(0);
+    for (var i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+    noise.buffer = buf;
+    var bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 1800;
+    var ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.18, t);
+    ng.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+    noise.connect(bp);
+    bp.connect(ng);
+    ng.connect(masterGain);
+    noise.start(t);
+    [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) {
+      tone(f, t + 0.05 + i * 0.06, 0.55, 0.07, 'sine');
+    });
+  }
+
+  /* 誓言出现：风铃 */
+  function sfxVow() {
+    tone(880, getAudio().currentTime, 1.4, 0.06, 'sine');
+    tone(1108.73, getAudio().currentTime + 0.12, 1.2, 0.05, 'sine');
+    tone(1318.51, getAudio().currentTime + 0.24, 1.0, 0.04, 'sine');
   }
 
   function toggleMusic() {
-    if (!bgm) return;
-    if (!bgm.paused) {
-      musicOn = false;
-      if (fadeTimer) clearInterval(fadeTimer);
-      bgm.pause();
-      musicBtn.classList.add('muted');
-      musicBtn.textContent = '▶';
-    } else {
-      musicOn = true;
+    musicOn = !musicOn;
+    if (musicOn) {
       musicBtn.classList.remove('muted');
       musicBtn.textContent = '♪';
-      startMusic();
+      if (ignited) startBgm();
+    } else {
+      musicBtn.classList.add('muted');
+      musicBtn.textContent = '🔇';
+      stopBgm();
     }
   }
 
@@ -555,6 +609,7 @@
     particles = particles.filter(function (p) { return p.life > 0.15; });
     phase = 'vow';
     vow.classList.add('visible');
+    sfxVow();
     cursorMain.hidden = false;
     typewriter(mainText, MAIN, 88, function () {
       cursorMain.hidden = true;
@@ -607,7 +662,8 @@
     spawnExplosion(cx, cy, 1);
     setTimeout(function () { spawnExplosion(cx, cy, 0.45); }, 180);
 
-    startMusic();
+    sfxBurst();
+    startBgm();
     musicBtn.classList.add('show');
   }
 
